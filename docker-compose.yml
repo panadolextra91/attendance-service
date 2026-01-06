@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: attendance_postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      # We will create multiple DBs in an init script
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+
+  # Redis (Optional, for future Caching/Queue)
+  redis:
+    image: redis:alpine
+    container_name: attendance_redis
+    ports:
+      - "6379:6379"
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./apps/api-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+      - auth-service
+      - attendance-service
+      - course-service
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./apps/auth-service
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://admin:password@postgres:5432/auth_db
+    depends_on:
+      - postgres
+
+  # Course Service
+  course-service:
+    build:
+      context: ./apps/course-service
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://admin:password@postgres:5432/course_db
+    depends_on:
+      - postgres
+
+  # Attendance Service
+  attendance-service:
+    build:
+      context: ./apps/attendance-service
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://admin:password@postgres:5432/attendance_db
+    depends_on:
+      - postgres
+
+  # Reporting Service
+  reporting-service:
+    build:
+      context: ./apps/reporting-service
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgres://admin:password@postgres:5432/reporting_db
+    depends_on:
+      - postgres
+
+  # Web Frontend
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+    depends_on:
+      - api-gateway
+
+volumes:
+  postgres_data:

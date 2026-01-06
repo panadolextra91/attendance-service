@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/client"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Semester {
+  id        String   @id @default(uuid())
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  classes   Class[]
+}
+
+model Course {
+  id      String  @id @default(uuid())
+  code    String  @unique
+  name    String
+  classes Class[]
+}
+
+model Class {
+  id         String       @id @default(uuid())
+  code       String       @unique
+  courseId   String
+  course     Course       @relation(fields: [courseId], references: [id])
+  semesterId String
+  semester   Semester     @relation(fields: [semesterId], references: [id])
+  teacherId  String
+  students   Enrollment[]
+}
+
+model Enrollment {
+  id        String   @id @default(uuid())
+  studentId String
+  classId   String
+  class     Class    @relation(fields: [classId], references: [id])
+  joinedAt  DateTime @default(now())
+
+  @@unique([studentId, classId])
+}

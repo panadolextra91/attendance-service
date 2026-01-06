@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+}
+
+enum SessionType {
+  QR
+  CODE
+  MANUAL
+}
+
+model AttendanceSession {
+  id        String   @id @default(uuid())
+  classId   String   // From Course Service
+  startTime DateTime @default(now())
+  endTime   DateTime?
+  type      SessionType @default(QR)
+  code      String?  // For CODE type
+  qrSecret  String?  // For Dynamic QR
+  latitude  Float?   // For Geofencing center
+  longitude Float?   // For Geofencing center
+  radius    Float?   // In meters
+  isActive  Boolean  @default(true)
+  records   AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id        String   @id @default(uuid())
+  sessionId String
+  session   AttendanceSession @relation(fields: [sessionId], references: [id])
+  studentId String
+  status    AttendanceStatus
+  timestamp DateTime @default(now())
+  deviceIp  String?
+  deviceId  String?
+
+  @@unique([sessionId, studentId])
+}

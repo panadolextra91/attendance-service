@@ -1,0 +1,17 @@
+{
+    "compilerOptions": {
+        "module": "commonjs",
+        "target": "es2018",
+        "lib": [
+            "es2018",
+            "dom"
+        ],
+        "esModuleInterop": true,
+        "strict": false,
+        "skipLibCheck": true,
+        "noImplicitAny": false
+    },
+    "include": [
+        "./**/*.ts"
+    ]
+}
